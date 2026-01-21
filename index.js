@@ -4,7 +4,7 @@ var multer = require('multer')
 var mongoose = require('mongoose')
 var Grid = require('gridfs-stream')
 var {Readable} = require('stream')
-// import File from require('./models/File.js')
+var File = require('./models/FileModel.js')
 require('dotenv').config()
 
 var app = express();
@@ -34,45 +34,92 @@ app.get('/', function (req, res) {
 });
 
 
-const storage = multer.memoryStorage()
+// const storage = multer.memoryStorage()
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, 'uploads/')
+  },
+  filename: (req, file, cb) => {
+    // const uniqueSuffix = Date.now() + '-' + Math.round(Math.random()*1e9)
+    // cb(null, file.fieldname + '-' + uniqueSuffix)
+    cb(null, file.originalname)
+  }})
 const upload = multer({storage})
 
-app.post('/api/files', upload.single('file'), async (req,res) => {
+app.post('/api/files', upload.single('upfile'), async (req,res) => {
   const {file} = req
-  const { fieldName, originalName, mimeType, buffer} = file
+  const { fieldname, originalname, mimetype, buffer, size} = file
   
-  const newFile = new File({
-    name: fieldName,
-    type: mimeType,
-    size: buffer.length
-  })
-  
-  try {
-    const upfile = req.body.file
-    let uploadStream = bucket.openUploadStream(fieldName)
-    let readBuffer = new Readable()
-
-    readBuffer.push(buffer)
-    readBuffer.push(null)
-
-    const isUploaded = new Promise((resolve, reject) => {
-      readBuffer.pipe(uploadStream)
-      .on("finish", resolve('successfully'))
-      .on("error", resolve('error occured'))
-    })
-
-    newFile.id = uploadStream.id
-    let savedFile = newFile.save()
-    if(!savedFile){
-      return res.status(200).send('error occured while creating a stream')
-    }
-
-    res.send({file: savedFile, message: 'File uploaded successfully'})
-
-
-  } catch (error) {
-    console.log(error)
+  const newFile = {
+    name: originalname,
+    type: mimetype,
+    size: size
   }
+  console.log(file)
+  res.json(newFile)
+
+  // let writeStream = fs.createReadStream('./files')
+  //                 .pipe(bucket.openUploadStream(fieldName, {
+  //                   chunckSizeByte: 1048576,
+  //                   metadata: {field: 'filename', value: fieldName}
+  //                 }));
+
+  // let writeStream = gfs.createWriteStream({
+  //               filename: fieldName,
+  //               mode: 'w',
+  //               content_type: mimeType
+  //           });
+
+  
+            // writeStream.on('close', function (uploadedFile) {
+            //     File.create({
+            //             id: uploadedFile._id,
+            //             name: uploadedFile.filename,
+            //             type: uploadedFile.content_type,
+            //             size: uploadedFile.length,
+            //         })
+            //         .then(file => res.json({
+            //             name: file.filename,
+            //             type: file.content_type,
+            //             size: file.length
+            //         }))
+            //         .catch(err => {
+            //             console.error(`[*] Error, while uploading new files, with error: ${err}`);
+            //             res.status(500).json({
+            //                 message: `[*] Error while uploading new files, with error: ${err}`
+            //             })
+            //         })
+            // });
+            // writeStream.write(file.data);
+            // writeStream.end()
+  // try {
+  //   const upfile = req.body.file
+  //   let uploadStream = bucket.openUploadStream(fieldName)
+  //   let readBuffer = new Readable()
+
+  //   readBuffer.push(buffer)
+  //   readBuffer.push(null)
+
+  //   const isUploaded = new Promise((resolve, reject) => {
+  //     readBuffer.pipe(uploadStream)
+  //     .on("finish", resolve('successfully'))
+  //     .on("error", resolve('error occured'))
+  //   })
+
+  //   newFile.id = uploadStream.id
+  //   let savedFile = newFile.save()
+  //   if(!savedFile){
+  //     return res.status(200).send('error occured while creating a stream')
+  //   }
+
+  //   console.log(newFile)
+  //   const {id, ...file} = newFile
+  //   res.json(file)
+
+
+  // } catch (error) {
+  //   console.log(error)
+  // }
 })
 
 

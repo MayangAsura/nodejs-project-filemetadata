@@ -17,4 +17,4 @@ const FileSchema = new mongoose.Schema([
     }
 ])
 
-export default mongoose.model('File', FileSchema)
+module.export = mongoose.model('File', FileSchema)
